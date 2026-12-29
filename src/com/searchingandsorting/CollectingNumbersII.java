@@ -1,26 +1,12 @@
 package com.searchingandsorting;
 
+import java.io.BufferedWriter;
 import java.io.DataInputStream;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.Set;
-import java.util.TreeSet;
-
+import java.io.OutputStreamWriter;
 
 public class CollectingNumbersII {
 
-	private static class NumsPair{
-		int number;
-		int index;
-		public NumsPair(int number, int index) {
-			super();
-			this.number = number;
-			this.index = index;
-		}
-	}
-	
 	private static class Reader { 
         final private int BUFFER_SIZE = 1 << 16; 
         private DataInputStream din; 
@@ -76,86 +62,95 @@ public class CollectingNumbersII {
         } 
     } 
 	
-	public static int getCount(ArrayList<NumsPair> sortedNums,int first, int second) {
-		int count = 0;
-		int n = sortedNums.size();
-		
-		int beforeFirst = first-1;
-		int afterFirst = first+1;
-		int beforeSecond = second-1;
-		int afterSecond = second+1;
-		Set<NumsPair> sNums = new TreeSet<NumsPair>(new Comparator<NumsPair>() {
-			@Override
-			public int compare(NumsPair o1, NumsPair o2) {
-				if(o1.number==o2.number) {
-					return o1.index-o2.index;
-				}
-				return o1.number-o2.number;
-			}
-		});
-		
-		if(beforeFirst>=0) {
-			sNums.add(new NumsPair(beforeFirst, first));
-		}
-		if(n>afterFirst) {
-			sNums.add(new NumsPair(first, afterFirst));
-		}
-		if(beforeSecond>=0) {
-			sNums.add(new NumsPair(beforeSecond, second));
-		}
-		if(n>afterSecond) {
-			sNums.add(new NumsPair(second, afterSecond));
-		}
-		
-		for(NumsPair np:sNums) {
-			if(sortedNums.get(np.number).index>sortedNums.get(np.index).index) {
-				count++;
-			}
-		}
-		return count;
-	}
-	
 	public static void main(String[] args)throws IOException {
 		Reader rd = new Reader();
 		int n = rd.nextInt();
 		int m = rd.nextInt();
 		
-		ArrayList<NumsPair> nums = new ArrayList<CollectingNumbersII.NumsPair>();
-		for(int i=0;i<n;i++) {
-			int num = rd.nextInt();
-			nums.add(new NumsPair(num, i));
-		}
-
-		ArrayList<NumsPair> sortedNums = new ArrayList<CollectingNumbersII.NumsPair>();
-		sortedNums.addAll(nums);
+		int[] numbers = new int[n+1];
+		int[] positions = new int[n+1];
 		
-		Collections.sort(sortedNums, (NumsPair o1,NumsPair o2)->(int)(o1.number-o2.number));
+		for(int i=0;i<n;i++) {
+			numbers[i+1] = rd.nextInt();
+			positions[numbers[i+1]] = i+1;
+		}
 		
 		int count = 1;
-		int previousIndex = sortedNums.get(0).index;
+		
 		for(int i=1;i<n;i++) {
-			if(previousIndex>sortedNums.get(i).index) {
+			if(positions[i]>positions[i+1]) {
 				count++;
 			}
-			previousIndex = sortedNums.get(i).index;
 		}
-		//System.out.println("count = "+count);
-		StringBuilder sb = new StringBuilder();
-		for(int i=0;i<m;i++) {
-			int first = nums.get(rd.nextInt()-1).number;
-			int second = nums.get(rd.nextInt()-1).number;
 
-			count -= getCount(sortedNums, first-1, second-1);
+		StringBuilder sb = new StringBuilder();
+		int x,y,a,b;
+		int[] pre = new int[6];
+		int[] post = new int[6];
+		while(m-->0) {
+			x  = rd.nextInt();
+			y = rd.nextInt();
+			a = numbers[x] < numbers[y] ? numbers[x]:numbers[y];
+			b = numbers[x] > numbers[y] ? numbers[x]:numbers[y];
+
+			if(a==b) {
+				sb.append(count).append('\n');
+				continue;
+			}
+//			pre-calculation 
+			int len = 0;
+			if(a!=1) {
+				pre[len++] = positions[a-1];
+			}
+			pre[len++] = positions[a];
+			pre[len++] = positions[a+1];
 			
-			int tempIndex = sortedNums.get(first-1).index;
-			sortedNums.get(first-1).index = sortedNums.get(second-1).index;
-			sortedNums.get(second-1).index = tempIndex;
+			if(b-a!=1) {
+				pre[len++] = positions[b-1];
+				pre[len++] = positions[b];
+			}
+			if(b!=n) {
+				pre[len++] = positions[b+1];
+			}
+//			swap numbers
+			int temp = positions[numbers[x]];
+			positions[numbers[x]] = positions[numbers[y]];
+			positions[numbers[y]] = temp;
 			
-			count+= getCount(sortedNums, first-1, second-1);
-			sb.append(count+"\n");
+			temp = numbers[x];
+			numbers[x] = numbers[y];
+			numbers[y] = temp;
+//			post calculate
+			int idx = 0;
+			if(a!=1) {
+				post[idx++] = positions[a-1];
+			}
+			post[idx++] = positions[a];
+			post[idx++] = positions[a+1];
+			if(b-a!=1) {
+				post[idx++] = positions[b-1];
+				post[idx++] = positions[b];
+			}
+			if(b!=n) {
+				post[idx++] = positions[b+1];
+			}
+//			do the count calculation
+			for(int i=0;i<len-1;i++) {
+				if(pre[i] < pre[i+1] && post[i] > post[i+1]) {
+					count++;
+				}
+				if(pre[i] > pre[i+1] && post[i] < post[i+1]) {
+					count--;
+				}
+			}
+			
+			sb.append(count).append('\n');
 		}
 		rd.close();
-		System.out.println(sb);
+		
+		BufferedWriter out = new BufferedWriter(new OutputStreamWriter(System.out));
+        out.write(sb.toString());
+        out.flush();
 	}
 
 }
